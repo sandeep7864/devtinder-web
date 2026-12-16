@@ -15,6 +15,17 @@ const Login = () => {
   const navigate = useNavigate();
   const [error, setError] = useState("");
   const handleLogin = async () => {
+    if (!emailid.trim() && !password.trim()) {
+      window.alert("Email ID and Password cannot be empty");
+      return;
+    } else if (!emailid.trim()) {
+      window.alert("Email ID cannot be empty");
+      return;
+    } else if (!password.trim()) {
+      window.alert("Password cannot be empty");
+      return;
+    }
+
     try {
       const res = await axios.post(
         BASE_URL + "/login",
