@@ -4,7 +4,7 @@ import { BASE_URL } from "../UTILS/constants";
 import { useDispatch } from "react-redux";
 import { removeUserFromFeed } from "../UTILS/feedSlice";
 
-const UserCard = ({ user }) => {
+const UserCard = ({ user, isPreview = false }) => {
   //   console.log(user);
   const dispatch = useDispatch();
   const handleSendRequest = async (status, userId) => {
@@ -38,20 +38,23 @@ const UserCard = ({ user }) => {
             </span>
           ))}
         </div>
-        <div className="card-actions justify-center my-4">
-          <button
-            className="btn btn-primary"
-            onClick={() => handleSendRequest("ignored", _id)}
-          >
-            Ignore
-          </button>
-          <button
-            className="btn btn-secondary"
-            onClick={() => handleSendRequest("interested", _id)}
-          >
-            interested
-          </button>
-        </div>
+        {!isPreview && (
+          <div className="card-actions justify-center my-4">
+            <button
+              className="btn btn-primary"
+              onClick={() => handleSendRequest("ignored", _id)}
+            >
+              Ignore
+            </button>
+
+            <button
+              className="btn btn-secondary"
+              onClick={() => handleSendRequest("interested", _id)}
+            >
+              Interested
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

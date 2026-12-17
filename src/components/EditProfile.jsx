@@ -385,6 +385,7 @@ const EditProfile = ({ user }) => {
           </div>
         </div>
         <UserCard
+          isPreview={true}
           user={{
             firstName,
             lastName,
