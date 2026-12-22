@@ -1,36 +1,176 @@
-import React, { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { BASE_URL } from "../UTILS/constants";
 import { useDispatch, useSelector } from "react-redux";
 import { addFeed } from "../UTILS/feedSlice";
 import axios from "axios";
 import UserCard from "./UserCard";
+
+const PAGE_SIZE = 10;
+
 const Feed = () => {
-  const feed = useSelector((store) => store.feed);
-  // console.log(feed);
   const dispatch = useDispatch();
-  const getFeed = async () => {
-    if (feed) return;
-    try {
-      const res = await axios.get(BASE_URL + "/feed", {
-        withCredentials: true,
-      });
-      dispatch(addFeed(res?.data?.data));
-    } catch (err) {
-      //err
-    }
-  };
+
+  const feed = useSelector((store) => store.feed);
+
+  const userId = useSelector((store) => store.user?._id);
+
+  const [loading, setLoading] = useState(true);
+
+  const [error, setError] = useState("");
+
+  const [pagination, setPagination] = useState(null);
+
+  const [refreshVersion, setRefreshVersion] = useState(0);
+
   useEffect(() => {
+    if (!userId) {
+      return;
+    }
+
+    const controller = new AbortController();
+
+    const getFeed = async () => {
+      setLoading(true);
+      setError("");
+
+      try {
+        const res = await axios.get(BASE_URL + "/feed", {
+          params: {
+            page: 1,
+            limit: PAGE_SIZE,
+          },
+          withCredentials: true,
+          signal: controller.signal,
+        });
+
+        if (!Array.isArray(res.data?.data)) {
+          throw new Error("Invalid feed response");
+        }
+
+        if (controller.signal.aborted) {
+          return;
+        }
+
+        dispatch(addFeed(res.data.data));
+
+        setPagination(res.data.pagination ?? null);
+      } catch (err) {
+        if (controller.signal.aborted) {
+          return;
+        }
+
+        const data = err.response?.data;
+
+        setError(
+          typeof data === "string"
+            ? data
+            : data?.message || "Unable to load recommendations",
+        );
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      }
+    };
+
     getFeed();
-  }, []);
-  if (!feed) return;
-  if (feed.length <= 0)
-    return <h1 className=" flex justify-center my-10">No new users found!</h1>;
-  return (
-    feed && (
+
+    return () => {
+      controller.abort();
+    };
+  }, [dispatch, userId, refreshVersion]);
+
+  const refreshFeed = () => {
+    setLoading(true);
+    setRefreshVersion((version) => version + 1);
+  };
+
+  if (!userId) {
+    return (
       <div className="flex justify-center my-10">
-        <UserCard user={feed[0]} />
+        <span
+          className="loading loading-spinner loading-lg"
+          role="status"
+          aria-label="Loading user"
+        />
       </div>
-    )
+    );
+  }
+
+  return (
+    <div className="flex flex-col items-center px-4 my-10 gap-4">
+      <h1 className="text-2xl font-bold text-center">
+        ✨ AI Developer Recommendations
+      </h1>
+
+      <p className="text-sm opacity-70 text-center max-w-md">
+        Discover developers ranked by semantic similarity to your professional
+        profile.
+      </p>
+
+      <button
+        className="btn btn-outline btn-sm"
+        onClick={refreshFeed}
+        disabled={loading}
+      >
+        Refresh Recommendations
+      </button>
+
+      {loading && (
+        <div role="status" className="flex items-center gap-2">
+          <span className="loading loading-spinner" />
+          Loading recommendations...
+        </div>
+      )}
+
+      {!loading && error && (
+        <div role="alert" className="alert alert-error max-w-md">
+          <span>{error}</span>
+
+          <button className="btn btn-sm" onClick={refreshFeed}>
+            Retry
+          </button>
+        </div>
+      )}
+
+      {!loading && !error && Array.isArray(feed) && feed.length > 0 && (
+        <>
+          <p className="text-sm opacity-70">
+            {feed.length} recommendations remaining in this batch
+          </p>
+
+          <UserCard
+            key={feed[0]._id}
+            user={feed[0]}
+            actionsDisabled={loading}
+          />
+        </>
+      )}
+
+      {!loading && !error && Array.isArray(feed) && feed.length === 0 && (
+        <div className="card bg-base-200 p-6 text-center max-w-md">
+          <h2 className="text-lg font-semibold">
+            {pagination?.totalCandidates === 0
+              ? "No eligible developers found"
+              : "You have completed this batch"}
+          </h2>
+
+          <p className="text-sm opacity-70 my-3">
+            Check for more eligible recommendations.
+          </p>
+
+          <button className="btn btn-primary" onClick={refreshFeed}>
+            Find More Developers
+          </button>
+        </div>
+      )}
+
+      {!loading && !error && pagination?.candidatePoolTruncated && (
+        <p className="text-xs opacity-70 text-center max-w-md">
+          Recommendations are ranked within a limited candidate pool.
+        </p>
+      )}
+    </div>
   );
 };
 
