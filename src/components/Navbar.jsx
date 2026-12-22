@@ -4,7 +4,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { Link, useNavigate } from "react-router-dom";
 import { BASE_URL } from "../UTILS/constants";
 import { removeUser } from "../UTILS/userSlice";
-
+import { clearFeed } from "../UTILS/feedSlice";
 const Navbar = () => {
   const user = useSelector((store) => store.user);
   const dispatch = useDispatch();
@@ -12,10 +12,14 @@ const Navbar = () => {
   const handleLogout = async () => {
     try {
       await axios.post(BASE_URL + "/logout", {}, { withCredentials: true });
+
+      dispatch(clearFeed());
+
       dispatch(removeUser());
+
       navigate("/login");
     } catch (err) {
-      ///
+      console.error("Logout failed");
     }
   };
 

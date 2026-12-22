@@ -4,7 +4,7 @@ import axios from "axios";
 import { BASE_URL } from "../UTILS/constants";
 import { useDispatch } from "react-redux";
 import { addUser } from "../UTILS/userSlice";
-
+import { clearFeed } from "../UTILS/feedSlice";
 const EditProfile = ({ user }) => {
   const [firstName, setFirstName] = useState(user.firstName);
   const [lastName, setLastName] = useState(user.lastName);
@@ -47,13 +47,20 @@ const EditProfile = ({ user }) => {
       );
       dispatch(addUser(res?.data?.data));
       // console.log("showToast before" + showToast);
+      dispatch(clearFeed());
       setShowToast(true);
       // console.log("showToast after" + showToast);
       setTimeout(() => {
         setShowToast(false);
       }, 3000);
     } catch (err) {
-      setError(err?.response?.data);
+      const data = err.response?.data;
+
+      setError(
+        typeof data === "string"
+          ? data
+          : data?.message || "Unable to update profile",
+      );
     }
   };
   //   const
