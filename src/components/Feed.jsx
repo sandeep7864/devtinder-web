@@ -19,7 +19,7 @@ const Feed = () => {
   const [error, setError] = useState("");
 
   const [pagination, setPagination] = useState(null);
-
+  const [recommendationMode, setRecommendationMode] = useState(null);
   const [refreshVersion, setRefreshVersion] = useState(0);
 
   useEffect(() => {
@@ -54,6 +54,7 @@ const Feed = () => {
         dispatch(addFeed(res.data.data));
 
         setPagination(res.data.pagination ?? null);
+        setRecommendationMode(res.data.recommendationMode ?? null);
       } catch (err) {
         if (controller.signal.aborted) {
           return;
@@ -123,6 +124,18 @@ const Feed = () => {
         </div>
       )}
 
+      {!loading && !error && recommendationMode && (
+        <div className="flex justify-center">
+          {recommendationMode === "vector-search" ? (
+            <span className="badge badge-success">AI Vector Search</span>
+          ) : (
+            <span className="badge badge-outline">
+              Standard Recommendations
+            </span>
+          )}
+        </div>
+      )}
+
       {!loading && error && (
         <div role="alert" className="alert alert-error max-w-md">
           <span>{error}</span>
@@ -131,6 +144,13 @@ const Feed = () => {
             Retry
           </button>
         </div>
+      )}
+      {!loading && !error && pagination?.candidatePoolTruncated && (
+        <p className="text-xs opacity-70 text-center max-w-md">
+          {recommendationMode === "vector-search"
+            ? "Showing a limited batch of AI recommendations."
+            : "Recommendations are ranked within a limited candidate pool."}
+        </p>
       )}
 
       {!loading && !error && Array.isArray(feed) && feed.length > 0 && (
@@ -165,11 +185,11 @@ const Feed = () => {
         </div>
       )}
 
-      {!loading && !error && pagination?.candidatePoolTruncated && (
+      {/* {!loading && !error && pagination?.candidatePoolTruncated && (
         <p className="text-xs opacity-70 text-center max-w-md">
           Recommendations are ranked within a limited candidate pool.
         </p>
-      )}
+      )} */}
     </div>
   );
 };
