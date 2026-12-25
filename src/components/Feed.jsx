@@ -22,6 +22,14 @@ const Feed = () => {
   const [recommendationMode, setRecommendationMode] = useState(null);
   const [refreshVersion, setRefreshVersion] = useState(0);
   const [actionPending, setActionPending] = useState(false);
+
+  const [searchQuery, setSearchQuery] = useState("");
+
+  const [activeQuery, setActiveQuery] = useState("");
+
+  const [searchMode, setSearchMode] = useState(null);
+
+  const [semanticAvailable, setSemanticAvailable] = useState(true);
   useEffect(() => {
     if (!userId) {
       return;
@@ -34,14 +42,23 @@ const Feed = () => {
       setError("");
 
       try {
-        const res = await axios.get(BASE_URL + "/feed", {
-          params: {
-            page: 1,
-            limit: PAGE_SIZE,
-          },
-          withCredentials: true,
-          signal: controller.signal,
-        });
+        const res = activeQuery
+          ? await axios.post(
+              BASE_URL + "/developers/search",
+              { query: activeQuery },
+              {
+                withCredentials: true,
+                signal: controller.signal,
+              },
+            )
+          : await axios.get(BASE_URL + "/feed", {
+              params: {
+                page: 1,
+                limit: PAGE_SIZE,
+              },
+              withCredentials: true,
+              signal: controller.signal,
+            });
 
         if (!Array.isArray(res.data?.data)) {
           throw new Error("Invalid feed response");
@@ -55,6 +72,8 @@ const Feed = () => {
 
         setPagination(res.data.pagination ?? null);
         setRecommendationMode(res.data.recommendationMode ?? null);
+        setSearchMode(res.data.searchMode ?? null);
+        setSemanticAvailable(res.data.semanticAvailable ?? true);
       } catch (err) {
         if (controller.signal.aborted) {
           return;
@@ -79,7 +98,7 @@ const Feed = () => {
     return () => {
       controller.abort();
     };
-  }, [dispatch, userId, refreshVersion]);
+  }, [dispatch, userId, refreshVersion, activeQuery]);
 
   const refreshFeed = () => {
     if (loading || actionPending) {
@@ -102,7 +121,28 @@ const Feed = () => {
       </div>
     );
   }
+  const handleSearch = (event) => {
+    event.preventDefault();
 
+    if (loading || actionPending || searchQuery.trim().length < 3) {
+      return;
+    }
+
+    setLoading(true);
+    setActiveQuery(searchQuery.trim());
+
+    setRefreshVersion((version) => version + 1);
+  };
+
+  const clearSearch = () => {
+    if (loading || actionPending) return;
+
+    setSearchQuery("");
+    setActiveQuery("");
+    setLoading(true);
+
+    setRefreshVersion((version) => version + 1);
+  };
   return (
     <div className="flex flex-col items-center px-4 my-10 gap-4">
       <h1 className="text-2xl font-bold text-center">
@@ -149,6 +189,61 @@ const Feed = () => {
         </div>
       )}
 
+      <form
+        onSubmit={handleSearch}
+        className="flex flex-wrap gap-2 w-full max-w-lg"
+      >
+        <input
+          type="text"
+          className="input input-bordered flex-1"
+          placeholder="Find React, Python, AI developers..."
+          value={searchQuery}
+          maxLength={300}
+          onChange={(event) => setSearchQuery(event.target.value)}
+          disabled={loading || actionPending}
+        />
+
+        <button
+          type="submit"
+          className="btn btn-primary"
+          disabled={loading || actionPending || searchQuery.trim().length < 3}
+        >
+          AI Search
+        </button>
+
+        {activeQuery && (
+          <button
+            type="button"
+            className="btn btn-outline"
+            onClick={clearSearch}
+            disabled={loading || actionPending}
+          >
+            Clear
+          </button>
+        )}
+      </form>
+
+      {activeQuery && !loading && !error && (
+        <div className="text-center">
+          <span className="badge badge-primary">
+            {searchMode === "hybrid"
+              ? "Hybrid AI Search"
+              : searchMode === "semantic"
+                ? "Semantic Search"
+                : searchMode === "keyword"
+                  ? "Keyword Search"
+                  : "No Search Results"}
+          </span>
+
+          <p className="text-sm mt-2">Results for: {activeQuery}</p>
+
+          {!semanticAvailable && (
+            <p className="text-xs text-warning">
+              AI search unavailable. Showing keyword results.
+            </p>
+          )}
+        </div>
+      )}
       {!loading && error && (
         <div role="alert" className="alert alert-error max-w-md">
           <span>{error}</span>
@@ -198,7 +293,11 @@ const Feed = () => {
           </button>
         </div>
       )}
-
+      {activeQuery
+        ? "No more matching developers"
+        : pagination?.totalCandidates === 0
+          ? "No eligible developers found"
+          : "You have completed this batch"}
       {/* {!loading && !error && pagination?.candidatePoolTruncated && (
         <p className="text-xs opacity-70 text-center max-w-md">
           Recommendations are ranked within a limited candidate pool.
