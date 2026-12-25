@@ -7,9 +7,11 @@ const AIAssistant = () => {
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [mode, setMode] = useState("rag");
 
   const requestRef = useRef(null);
 
+  // Cancel pending requests when component unmounts
   useEffect(() => {
     return () => requestRef.current?.abort();
   }, []);
@@ -17,9 +19,19 @@ const AIAssistant = () => {
   const handleAsk = async (event) => {
     event.preventDefault();
 
-    if (requestRef.current || question.trim().length < 3) return;
+    const trimmedQuestion = question.trim();
+
+    // Prevent duplicate requests and invalid questions
+    if (
+      requestRef.current ||
+      trimmedQuestion.length < 3 ||
+      trimmedQuestion.length > 300
+    ) {
+      return;
+    }
 
     const controller = new AbortController();
+
     requestRef.current = controller;
 
     setLoading(true);
@@ -27,9 +39,14 @@ const AIAssistant = () => {
     setResult(null);
 
     try {
+      // Select endpoint based on assistant mode
+      const endpoint = mode === "tools" ? "/ai/tools" : "/ai/assistant";
+
       const response = await axios.post(
-        BASE_URL + "/ai/assistant",
-        { question: question.trim() },
+        BASE_URL + endpoint,
+        {
+          question: trimmedQuestion,
+        },
         {
           withCredentials: true,
           signal: controller.signal,
@@ -41,7 +58,13 @@ const AIAssistant = () => {
       }
     } catch (err) {
       if (!controller.signal.aborted) {
-        setError(err.response?.data?.message || "Unable to get AI response");
+        const data = err.response?.data;
+
+        setError(
+          typeof data === "string"
+            ? data
+            : data?.message || "Unable to get AI response",
+        );
       }
     } finally {
       requestRef.current = null;
@@ -56,20 +79,44 @@ const AIAssistant = () => {
     <div className="card bg-base-200 p-5 w-full max-w-lg gap-4">
       <h2 className="text-xl font-bold">✨ AI Developer Assistant</h2>
 
+      {/* Assistant mode selection */}
+      <select
+        className="select select-bordered w-full"
+        aria-label="Assistant mode"
+        value={mode}
+        disabled={loading}
+        onChange={(event) => {
+          setMode(event.target.value);
+          setResult(null);
+          setError("");
+        }}
+      >
+        <option value="rag">RAG Assistant</option>
+
+        <option value="tools">Function Calling Assistant</option>
+      </select>
+
+      {/* Privacy information */}
       <p className="text-sm opacity-70">
         Ask questions about eligible developer profiles. Your question and
         retrieved profile details are processed by Gemini.
       </p>
 
+      {/* Question form */}
       <form onSubmit={handleAsk} className="flex flex-col gap-3">
         <textarea
           className="textarea textarea-bordered w-full"
+          aria-label="Ask AI a question"
           placeholder="Find MERN developers and explain their skills..."
           value={question}
           maxLength={300}
           disabled={loading}
           onChange={(event) => setQuestion(event.target.value)}
         />
+
+        <p className="text-xs opacity-60 text-right">
+          {question.length}/300 characters
+        </p>
 
         <button
           type="submit"
@@ -80,46 +127,84 @@ const AIAssistant = () => {
         </button>
       </form>
 
+      {/* Loading indicator */}
       {loading && (
-        <span
-          className="loading loading-spinner"
-          role="status"
-          aria-label="Generating answer"
-        />
+        <div className="flex items-center gap-2">
+          <span
+            className="loading loading-spinner"
+            role="status"
+            aria-label="Generating answer"
+          />
+
+          <span className="text-sm">Processing your question...</span>
+        </div>
       )}
 
+      {/* Error message */}
       {error && (
         <p role="alert" className="text-error">
           {error}
         </p>
       )}
 
+      {/* AI response */}
       {result && (
         <div className="flex flex-col gap-3">
+          {/* Tools executed by Gemini */}
+          {Array.isArray(result.toolsUsed) && result.toolsUsed.length > 0 && (
+            <div className="flex flex-col gap-2">
+              <h3 className="font-semibold">Tools Used</h3>
+
+              <div className="flex flex-wrap gap-2">
+                {result.toolsUsed.map((tool, index) => (
+                  <span
+                    key={`${tool}-${index}`}
+                    className="badge badge-success"
+                  >
+                    {tool}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* AI-generated answer */}
           <h3 className="font-semibold">AI Answer</h3>
 
-          <p className="whitespace-pre-wrap text-sm">{result.answer}</p>
+          <p className="whitespace-pre-wrap text-sm">
+            {result.answer || "No answer available."}
+          </p>
 
+          {/* Semantic search fallback warning */}
           {result.semanticAvailable === false && (
             <p className="text-warning text-xs">
               Answer based on keyword retrieval.
             </p>
           )}
 
+          {/* Retrieved developer sources */}
           <h3 className="font-semibold">Retrieved Sources</h3>
 
-          {result.sources?.map((source) => (
-            <div
-              key={source.sourceId}
-              className="border border-base-300 rounded-lg p-3"
-            >
-              <p className="font-medium">
-                [{source.sourceId}] {source.name}
-              </p>
+          {Array.isArray(result.sources) && result.sources.length > 0 ? (
+            result.sources.map((source) => (
+              <div
+                key={source.sourceId}
+                className="border border-base-300 rounded-lg p-3"
+              >
+                <p className="font-medium">
+                  [{source.sourceId}] {source.name}
+                </p>
 
-              <p className="text-xs opacity-70">{source.skills.join(", ")}</p>
-            </div>
-          ))}
+                <p className="text-xs opacity-70">
+                  {Array.isArray(source.skills) && source.skills.length > 0
+                    ? source.skills.join(", ")
+                    : "No skills listed"}
+                </p>
+              </div>
+            ))
+          ) : (
+            <p className="text-sm opacity-60">No developer sources returned.</p>
+          )}
         </div>
       )}
     </div>
