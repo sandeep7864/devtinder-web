@@ -4,7 +4,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { addFeed } from "../UTILS/feedSlice";
 import axios from "axios";
 import UserCard from "./UserCard";
-
+import AIAssistant from "./AIAssistant";
 const PAGE_SIZE = 10;
 
 const Feed = () => {
@@ -210,7 +210,7 @@ const Feed = () => {
         >
           AI Search
         </button>
-
+        <AIAssistant key={userId} />
         {activeQuery && (
           <button
             type="button"
