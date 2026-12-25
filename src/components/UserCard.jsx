@@ -5,7 +5,12 @@ import { useDispatch } from "react-redux";
 import { removeUserFromFeed } from "../UTILS/feedSlice";
 import SimilarityBadge from "./SimilarityBadge";
 
-const UserCard = ({ user, isPreview = false, actionsDisabled = false }) => {
+const UserCard = ({
+  user,
+  isPreview = false,
+  actionsDisabled = false,
+  onRequestLoadingChange,
+}) => {
   const dispatch = useDispatch();
 
   const [requestLoading, setRequestLoading] = useState(false);
@@ -24,6 +29,7 @@ const UserCard = ({ user, isPreview = false, actionsDisabled = false }) => {
     gender,
     about,
     similarityScore,
+    recommendationSource,
   } = user;
 
   const handleSendRequest = async (status, userId) => {
@@ -33,6 +39,7 @@ const UserCard = ({ user, isPreview = false, actionsDisabled = false }) => {
 
     requestLock.current = true;
     setRequestLoading(true);
+    onRequestLoadingChange?.(true);
     setRequestError("");
 
     try {
@@ -54,6 +61,7 @@ const UserCard = ({ user, isPreview = false, actionsDisabled = false }) => {
     } finally {
       requestLock.current = false;
       setRequestLoading(false);
+      onRequestLoadingChange?.(false);
     }
   };
 
@@ -73,6 +81,14 @@ const UserCard = ({ user, isPreview = false, actionsDisabled = false }) => {
         </h2>
 
         {!isPreview && <SimilarityBadge score={similarityScore} />}
+
+        {!isPreview && recommendationSource && (
+          <p className="text-xs opacity-70">
+            {recommendationSource === "vector-search"
+              ? "Retrieved using semantic vector search"
+              : "Retrieved using standard recommendations"}
+          </p>
+        )}
 
         {age && gender && <p>{age + " " + gender}</p>}
 

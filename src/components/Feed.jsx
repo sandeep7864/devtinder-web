@@ -21,7 +21,7 @@ const Feed = () => {
   const [pagination, setPagination] = useState(null);
   const [recommendationMode, setRecommendationMode] = useState(null);
   const [refreshVersion, setRefreshVersion] = useState(0);
-
+  const [actionPending, setActionPending] = useState(false);
   useEffect(() => {
     if (!userId) {
       return;
@@ -82,7 +82,12 @@ const Feed = () => {
   }, [dispatch, userId, refreshVersion]);
 
   const refreshFeed = () => {
+    if (loading || actionPending) {
+      return;
+    }
+
     setLoading(true);
+
     setRefreshVersion((version) => version + 1);
   };
 
@@ -105,14 +110,14 @@ const Feed = () => {
       </h1>
 
       <p className="text-sm opacity-70 text-center max-w-md">
-        Discover developers ranked by semantic similarity to your professional
-        profile.
+        Discover developers through semantic similarity and eligible standard
+        recommendations.
       </p>
 
       <button
         className="btn btn-outline btn-sm"
         onClick={refreshFeed}
-        disabled={loading}
+        disabled={loading || actionPending}
       >
         Refresh Recommendations
       </button>
@@ -126,9 +131,17 @@ const Feed = () => {
 
       {!loading && !error && recommendationMode && (
         <div className="flex justify-center">
-          {recommendationMode === "vector-search" ? (
+          {recommendationMode === "vector-search" && (
             <span className="badge badge-success">AI Vector Search</span>
-          ) : (
+          )}
+
+          {recommendationMode === "hybrid" && (
+            <span className="badge badge-primary">
+              Hybrid AI Recommendations
+            </span>
+          )}
+
+          {recommendationMode === "fallback" && (
             <span className="badge badge-outline">
               Standard Recommendations
             </span>
@@ -162,7 +175,8 @@ const Feed = () => {
           <UserCard
             key={feed[0]._id}
             user={feed[0]}
-            actionsDisabled={loading}
+            actionsDisabled={loading || actionPending}
+            onRequestLoadingChange={setActionPending}
           />
         </>
       )}
