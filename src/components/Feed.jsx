@@ -19,9 +19,9 @@ const Feed = () => {
   const [error, setError] = useState("");
 
   const [pagination, setPagination] = useState(null);
-
+  const [recommendationMode, setRecommendationMode] = useState(null);
   const [refreshVersion, setRefreshVersion] = useState(0);
-
+  const [actionPending, setActionPending] = useState(false);
   useEffect(() => {
     if (!userId) {
       return;
@@ -54,6 +54,7 @@ const Feed = () => {
         dispatch(addFeed(res.data.data));
 
         setPagination(res.data.pagination ?? null);
+        setRecommendationMode(res.data.recommendationMode ?? null);
       } catch (err) {
         if (controller.signal.aborted) {
           return;
@@ -81,7 +82,12 @@ const Feed = () => {
   }, [dispatch, userId, refreshVersion]);
 
   const refreshFeed = () => {
+    if (loading || actionPending) {
+      return;
+    }
+
     setLoading(true);
+
     setRefreshVersion((version) => version + 1);
   };
 
@@ -104,14 +110,14 @@ const Feed = () => {
       </h1>
 
       <p className="text-sm opacity-70 text-center max-w-md">
-        Discover developers ranked by semantic similarity to your professional
-        profile.
+        Discover developers through semantic similarity and eligible standard
+        recommendations.
       </p>
 
       <button
         className="btn btn-outline btn-sm"
         onClick={refreshFeed}
-        disabled={loading}
+        disabled={loading || actionPending}
       >
         Refresh Recommendations
       </button>
@@ -120,6 +126,26 @@ const Feed = () => {
         <div role="status" className="flex items-center gap-2">
           <span className="loading loading-spinner" />
           Loading recommendations...
+        </div>
+      )}
+
+      {!loading && !error && recommendationMode && (
+        <div className="flex justify-center">
+          {recommendationMode === "vector-search" && (
+            <span className="badge badge-success">AI Vector Search</span>
+          )}
+
+          {recommendationMode === "hybrid" && (
+            <span className="badge badge-primary">
+              Hybrid AI Recommendations
+            </span>
+          )}
+
+          {recommendationMode === "fallback" && (
+            <span className="badge badge-outline">
+              Standard Recommendations
+            </span>
+          )}
         </div>
       )}
 
@@ -132,6 +158,13 @@ const Feed = () => {
           </button>
         </div>
       )}
+      {!loading && !error && pagination?.candidatePoolTruncated && (
+        <p className="text-xs opacity-70 text-center max-w-md">
+          {recommendationMode === "vector-search"
+            ? "Showing a limited batch of AI recommendations."
+            : "Recommendations are ranked within a limited candidate pool."}
+        </p>
+      )}
 
       {!loading && !error && Array.isArray(feed) && feed.length > 0 && (
         <>
@@ -142,7 +175,8 @@ const Feed = () => {
           <UserCard
             key={feed[0]._id}
             user={feed[0]}
-            actionsDisabled={loading}
+            actionsDisabled={loading || actionPending}
+            onRequestLoadingChange={setActionPending}
           />
         </>
       )}
@@ -165,11 +199,11 @@ const Feed = () => {
         </div>
       )}
 
-      {!loading && !error && pagination?.candidatePoolTruncated && (
+      {/* {!loading && !error && pagination?.candidatePoolTruncated && (
         <p className="text-xs opacity-70 text-center max-w-md">
           Recommendations are ranked within a limited candidate pool.
         </p>
-      )}
+      )} */}
     </div>
   );
 };
