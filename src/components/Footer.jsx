@@ -23,7 +23,7 @@ const Footer = () => {
 
           <div className="flex flex-wrap justify-center gap-4 text-sm">
             <a
-              href="https://github.com/sandeep7864/devtinder-web"
+              href="https://github.com/sandeep7864/devconnect-ai-frontend"
               target="_blank"
               rel="noopener noreferrer"
               className="link link-hover"
@@ -32,7 +32,7 @@ const Footer = () => {
             </a>
 
             <a
-              href="https://github.com/sandeep7864/devTinder"
+              href="https://github.com/sandeep7864/devconnect-ai-backend"
               target="_blank"
               rel="noopener noreferrer"
               className="link link-hover"
