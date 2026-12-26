@@ -210,7 +210,6 @@ const Feed = () => {
         >
           AI Search
         </button>
-        <AIAssistant key={userId} />
         {activeQuery && (
           <button
             type="button"
@@ -222,7 +221,7 @@ const Feed = () => {
           </button>
         )}
       </form>
-
+      <AIAssistant key={userId} />
       {activeQuery && !loading && !error && (
         <div className="text-center">
           <span className="badge badge-primary">

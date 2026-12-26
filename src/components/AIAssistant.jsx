@@ -40,7 +40,12 @@ const AIAssistant = () => {
 
     try {
       // Select endpoint based on assistant mode
-      const endpoint = mode === "tools" ? "/ai/tools" : "/ai/assistant";
+      const endpoint =
+        mode === "agent"
+          ? "/ai/agent"
+          : mode === "tools"
+            ? "/ai/tools"
+            : "/ai/assistant";
 
       const response = await axios.post(
         BASE_URL + endpoint,
@@ -94,6 +99,7 @@ const AIAssistant = () => {
         <option value="rag">RAG Assistant</option>
 
         <option value="tools">Function Calling Assistant</option>
+        <option value="agent">AI Agent — Smart Collaboration</option>
       </select>
 
       {/* Privacy information */}
@@ -148,8 +154,36 @@ const AIAssistant = () => {
       )}
 
       {/* AI response */}
+      {/* AI response */}
       {result && (
         <div className="flex flex-col gap-3">
+          {/* Agent execution statistics */}
+          {typeof result.iterations === "number" && (
+            <div className="stats stats-vertical sm:stats-horizontal shadow">
+              <div className="stat">
+                <div className="stat-title">Agent Iterations</div>
+
+                <div className="stat-value text-xl">{result.iterations}</div>
+              </div>
+
+              <div className="stat">
+                <div className="stat-title">Tool Calls</div>
+
+                <div className="stat-value text-xl">
+                  {result.totalToolCalls}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Agent execution limit warning */}
+          {result.status === "limit_reached" && (
+            <p className="text-warning text-xs">
+              Agent execution limit reached. Answer based on available
+              information.
+            </p>
+          )}
+
           {/* Tools executed by Gemini */}
           {Array.isArray(result.toolsUsed) && result.toolsUsed.length > 0 && (
             <div className="flex flex-col gap-2">
