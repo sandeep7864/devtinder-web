@@ -41,11 +41,13 @@ const AIAssistant = () => {
     try {
       // Select endpoint based on assistant mode
       const endpoint =
-        mode === "agent"
-          ? "/ai/agent"
-          : mode === "tools"
-            ? "/ai/tools"
-            : "/ai/assistant";
+        mode === "mcp"
+          ? "/ai/mcp"
+          : mode === "agent"
+            ? "/ai/agent"
+            : mode === "tools"
+              ? "/ai/tools"
+              : "/ai/assistant";
 
       const response = await axios.post(
         BASE_URL + endpoint,
@@ -97,9 +99,9 @@ const AIAssistant = () => {
         }}
       >
         <option value="rag">RAG Assistant</option>
-
         <option value="tools">Function Calling Assistant</option>
         <option value="agent">AI Agent — Smart Collaboration</option>
+        <option value="mcp">MCP-Powered AI Agent</option>
       </select>
 
       {/* Privacy information */}
@@ -154,9 +156,25 @@ const AIAssistant = () => {
       )}
 
       {/* AI response */}
-      {/* AI response */}
       {result && (
         <div className="flex flex-col gap-3">
+          {/* MCP connection and discovered tools */}
+          {result.transport === "mcp" && (
+            <div className="border border-base-300 rounded-lg p-3">
+              <span className="badge badge-success">MCP Connected</span>
+
+              <p className="text-sm font-semibold mt-3">Discovered MCP Tools</p>
+
+              <div className="flex flex-wrap gap-2 mt-2">
+                {Array.isArray(result.discoveredTools) &&
+                  result.discoveredTools.map((tool) => (
+                    <span key={tool} className="badge badge-outline">
+                      {tool}
+                    </span>
+                  ))}
+              </div>
+            </div>
+          )}
           {/* Agent execution statistics */}
           {typeof result.iterations === "number" && (
             <div className="stats stats-vertical sm:stats-horizontal shadow">
