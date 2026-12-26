@@ -30,6 +30,7 @@ const Feed = () => {
   const [searchMode, setSearchMode] = useState(null);
 
   const [semanticAvailable, setSemanticAvailable] = useState(true);
+  const [activeTab, setActiveTab] = useState("discover");
   useEffect(() => {
     if (!userId) {
       return;
@@ -127,10 +128,9 @@ const Feed = () => {
     if (loading || actionPending || searchQuery.trim().length < 3) {
       return;
     }
-
+    setActiveTab("discover");
     setLoading(true);
     setActiveQuery(searchQuery.trim());
-
     setRefreshVersion((version) => version + 1);
   };
 
@@ -144,58 +144,33 @@ const Feed = () => {
     setRefreshVersion((version) => version + 1);
   };
   return (
-    <div className="flex flex-col items-center px-4 my-10 gap-4">
-      <h1 className="text-2xl font-bold text-center">
-        ✨ AI Developer Recommendations
-      </h1>
+    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
+      {/* Dashboard heading */}
 
-      <p className="text-sm opacity-70 text-center max-w-md">
-        Discover developers through semantic similarity and eligible standard
-        recommendations.
-      </p>
+      <header className="mb-6">
+        <span className="badge badge-primary badge-outline mb-3">
+          AI-Powered Networking
+        </span>
 
-      <button
-        className="btn btn-outline btn-sm"
-        onClick={refreshFeed}
-        disabled={loading || actionPending}
-      >
-        Refresh Recommendations
-      </button>
+        <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold">
+          Discover your next collaborator
+        </h1>
 
-      {loading && (
-        <div role="status" className="flex items-center gap-2">
-          <span className="loading loading-spinner" />
-          Loading recommendations...
-        </div>
-      )}
+        <p className="text-sm sm:text-base opacity-70 mt-2">
+          Build meaningful developer connections powered by AI.
+        </p>
+      </header>
 
-      {!loading && !error && recommendationMode && (
-        <div className="flex justify-center">
-          {recommendationMode === "vector-search" && (
-            <span className="badge badge-success">AI Vector Search</span>
-          )}
-
-          {recommendationMode === "hybrid" && (
-            <span className="badge badge-primary">
-              Hybrid AI Recommendations
-            </span>
-          )}
-
-          {recommendationMode === "fallback" && (
-            <span className="badge badge-outline">
-              Standard Recommendations
-            </span>
-          )}
-        </div>
-      )}
+      {/* AI Search */}
 
       <form
         onSubmit={handleSearch}
-        className="flex flex-wrap gap-2 w-full max-w-lg"
+        className="flex flex-col sm:flex-row gap-3 mb-6 bg-base-200 p-3 sm:p-4 rounded-2xl"
       >
         <input
           type="text"
-          className="input input-bordered flex-1"
+          aria-label="Search developers"
+          className="input input-bordered w-full min-w-0 sm:flex-1 h-12 text-base"
           placeholder="Find React, Python, AI developers..."
           value={searchQuery}
           maxLength={300}
@@ -205,11 +180,12 @@ const Feed = () => {
 
         <button
           type="submit"
-          className="btn btn-primary"
+          className="btn btn-primary h-12 w-full sm:w-auto"
           disabled={loading || actionPending || searchQuery.trim().length < 3}
         >
-          AI Search
+          ✨ AI Search
         </button>
+
         {activeQuery && (
           <button
             type="button"
@@ -221,87 +197,196 @@ const Feed = () => {
           </button>
         )}
       </form>
-      <AIAssistant key={userId} />
-      {activeQuery && !loading && !error && (
-        <div className="text-center">
-          <span className="badge badge-primary">
-            {searchMode === "hybrid"
-              ? "Hybrid AI Search"
-              : searchMode === "semantic"
-                ? "Semantic Search"
-                : searchMode === "keyword"
-                  ? "Keyword Search"
-                  : "No Search Results"}
-          </span>
 
-          <p className="text-sm mt-2">Results for: {activeQuery}</p>
+      {/* Mobile navigation */}
 
-          {!semanticAvailable && (
-            <p className="text-xs text-warning">
-              AI search unavailable. Showing keyword results.
+      <div className="grid grid-cols-2 gap-2 bg-base-300 p-2 rounded-xl mb-6 lg:hidden">
+        <button
+          type="button"
+          aria-pressed={activeTab === "discover"}
+          className={`btn ${
+            activeTab === "discover" ? "btn-primary" : "btn-ghost"
+          }`}
+          onClick={() => setActiveTab("discover")}
+        >
+          Discover
+        </button>
+
+        <button
+          type="button"
+          aria-pressed={activeTab === "assistant"}
+          className={`btn ${
+            activeTab === "assistant" ? "btn-primary" : "btn-ghost"
+          }`}
+          onClick={() => setActiveTab("assistant")}
+        >
+          AI Assistant
+        </button>
+      </div>
+
+      {/* Responsive dashboard */}
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+        {/* Developer recommendations */}
+
+        <section
+          className={`min-w-0 bg-base-200 rounded-2xl p-4 sm:p-6 shadow-sm ${
+            activeTab === "discover" ? "block" : "hidden"
+          } lg:block`}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <h2 className="text-xl font-bold">Discover Developers</h2>
+
+            <button
+              className="btn btn-outline btn-sm"
+              onClick={refreshFeed}
+              disabled={loading || actionPending}
+            >
+              ↻ Refresh
+            </button>
+          </div>
+
+          {/* Recommendation mode */}
+
+          {!loading && !error && !activeQuery && recommendationMode && (
+            <div className="mb-4">
+              {recommendationMode === "vector-search" && (
+                <span className="badge badge-success">AI Vector Search</span>
+              )}
+
+              {recommendationMode === "hybrid" && (
+                <span className="badge badge-primary">
+                  Hybrid AI Recommendations
+                </span>
+              )}
+
+              {recommendationMode === "fallback" && (
+                <span className="badge badge-outline">
+                  Standard Recommendations
+                </span>
+              )}
+            </div>
+          )}
+
+          {/* Search results */}
+
+          {activeQuery && !loading && !error && (
+            <div className="mb-4 space-y-2">
+              <span className="badge badge-primary">
+                {searchMode === "hybrid"
+                  ? "Hybrid AI Search"
+                  : searchMode === "semantic"
+                    ? "Semantic Search"
+                    : searchMode === "keyword"
+                      ? "Keyword Search"
+                      : "No Search Results"}
+              </span>
+
+              <p className="text-sm wrap-break-word">
+                Results for: {activeQuery}
+              </p>
+
+              {!semanticAvailable && (
+                <p className="text-xs text-warning">
+                  AI search unavailable. Showing keyword results.
+                </p>
+              )}
+            </div>
+          )}
+
+          {/* Loading */}
+
+          {loading && (
+            <div
+              role="status"
+              className="flex flex-col items-center gap-3 py-16"
+            >
+              <span className="loading loading-spinner loading-lg text-primary" />
+
+              <p className="text-sm opacity-70">Loading recommendations...</p>
+            </div>
+          )}
+
+          {/* Error */}
+
+          {!loading && error && (
+            <div
+              role="alert"
+              className="alert alert-error flex flex-col sm:flex-row"
+            >
+              <span className="wrap-break-word">{error}</span>
+
+              <button className="btn btn-sm" onClick={refreshFeed}>
+                Retry
+              </button>
+            </div>
+          )}
+
+          {/* Candidate limit information */}
+
+          {!loading && !error && pagination?.candidatePoolTruncated && (
+            <p className="text-xs opacity-70 mb-4">
+              {recommendationMode === "vector-search"
+                ? "Showing a limited batch of AI recommendations."
+                : "Recommendations are ranked within a limited candidate pool."}
             </p>
           )}
-        </div>
-      )}
-      {!loading && error && (
-        <div role="alert" className="alert alert-error max-w-md">
-          <span>{error}</span>
 
-          <button className="btn btn-sm" onClick={refreshFeed}>
-            Retry
-          </button>
-        </div>
-      )}
-      {!loading && !error && pagination?.candidatePoolTruncated && (
-        <p className="text-xs opacity-70 text-center max-w-md">
-          {recommendationMode === "vector-search"
-            ? "Showing a limited batch of AI recommendations."
-            : "Recommendations are ranked within a limited candidate pool."}
-        </p>
-      )}
+          {/* Developer card */}
 
-      {!loading && !error && Array.isArray(feed) && feed.length > 0 && (
-        <>
-          <p className="text-sm opacity-70">
-            {feed.length} recommendations remaining in this batch
-          </p>
+          {!loading && !error && Array.isArray(feed) && feed.length > 0 && (
+            <div className="flex flex-col items-center gap-4">
+              <p className="text-sm opacity-70 text-center">
+                {feed.length} recommendations remaining
+              </p>
 
-          <UserCard
-            key={feed[0]._id}
-            user={feed[0]}
-            actionsDisabled={loading || actionPending}
-            onRequestLoadingChange={setActionPending}
-          />
-        </>
-      )}
+              <UserCard
+                key={feed[0]._id}
+                user={feed[0]}
+                actionsDisabled={loading || actionPending}
+                onRequestLoadingChange={setActionPending}
+              />
+            </div>
+          )}
 
-      {!loading && !error && Array.isArray(feed) && feed.length === 0 && (
-        <div className="card bg-base-200 p-6 text-center max-w-md">
-          <h2 className="text-lg font-semibold">
-            {pagination?.totalCandidates === 0
-              ? "No eligible developers found"
-              : "You have completed this batch"}
-          </h2>
+          {/* Empty state */}
 
-          <p className="text-sm opacity-70 my-3">
-            Check for more eligible recommendations.
-          </p>
+          {!loading && !error && Array.isArray(feed) && feed.length === 0 && (
+            <div className="text-center py-12 space-y-4">
+              <div className="text-4xl">🔍</div>
 
-          <button className="btn btn-primary" onClick={refreshFeed}>
-            Find More Developers
-          </button>
-        </div>
-      )}
-      {activeQuery
-        ? "No more matching developers"
-        : pagination?.totalCandidates === 0
-          ? "No eligible developers found"
-          : "You have completed this batch"}
-      {/* {!loading && !error && pagination?.candidatePoolTruncated && (
-        <p className="text-xs opacity-70 text-center max-w-md">
-          Recommendations are ranked within a limited candidate pool.
-        </p>
-      )} */}
+              <h3 className="text-xl font-semibold">
+                {activeQuery
+                  ? "No more matching developers"
+                  : pagination?.totalCandidates === 0
+                    ? "No eligible developers found"
+                    : "You have completed this batch"}
+              </h3>
+
+              <p className="text-sm opacity-70">
+                Discover more developers or try another search.
+              </p>
+
+              <button
+                className="btn btn-primary"
+                onClick={activeQuery ? clearSearch : refreshFeed}
+              >
+                {activeQuery ? "Clear Search" : "Find More Developers"}
+              </button>
+            </div>
+          )}
+        </section>
+
+        {/* AI Assistant */}
+
+        <section
+          className={`min-w-0 ${
+            activeTab === "assistant" ? "block" : "hidden"
+          } lg:block`}
+        >
+          <AIAssistant key={userId} />
+        </section>
+      </div>
     </div>
   );
 };

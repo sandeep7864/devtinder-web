@@ -14,7 +14,6 @@ const UserCard = ({
   const dispatch = useDispatch();
 
   const [requestLoading, setRequestLoading] = useState(false);
-
   const [requestError, setRequestError] = useState("");
 
   const requestLock = useRef(false);
@@ -38,6 +37,7 @@ const UserCard = ({
     }
 
     requestLock.current = true;
+
     setRequestLoading(true);
     onRequestLoadingChange?.(true);
     setRequestError("");
@@ -46,7 +46,9 @@ const UserCard = ({
       await axios.post(
         BASE_URL + "/request/send/" + status + "/" + userId,
         {},
-        { withCredentials: true },
+        {
+          withCredentials: true,
+        },
       );
 
       dispatch(removeUserFromFeed(userId));
@@ -60,78 +62,126 @@ const UserCard = ({
       );
     } finally {
       requestLock.current = false;
+
       setRequestLoading(false);
       onRequestLoadingChange?.(false);
     }
   };
 
   return (
-    <div className="card bg-base-300 w-full max-w-96 shadow-xl">
-      <figure>
+    <div className="card bg-base-300 w-full max-w-md min-w-0 rounded-2xl shadow-lg border border-base-content/10">
+      {/* Profile photo */}
+
+      <figure className="pt-6 px-4">
         <img
           src={photoUrl}
           alt={`${firstName} profile`}
-          className="w-full h-64 object-cover"
+          className="w-24 h-24 sm:w-32 sm:h-32 rounded-full object-cover border-4 border-primary/30"
         />
       </figure>
 
-      <div className="card-body">
-        <h2 className="card-title">
-          {firstName} {lastName}
-        </h2>
+      <div className="card-body p-4 sm:p-6 min-w-0 gap-4">
+        {/* Developer identity */}
 
-        {!isPreview && <SimilarityBadge score={similarityScore} />}
+        <div className="text-center space-y-2">
+          <h2 className="card-title justify-center text-center text-xl sm:text-2xl wrap-break-word">
+            {firstName} {lastName}
+          </h2>
 
-        {!isPreview && recommendationSource && (
-          <p className="text-xs opacity-70">
-            {recommendationSource === "vector-search"
-              ? "Retrieved using semantic vector search"
-              : "Retrieved using standard recommendations"}
-          </p>
-        )}
+          {age && gender && (
+            <p className="text-sm opacity-60">
+              {age} years · {gender}
+            </p>
+          )}
 
-        {age && gender && <p>{age + " " + gender}</p>}
+          {!isPreview && (
+            <div className="flex justify-center">
+              <SimilarityBadge score={similarityScore} />
+            </div>
+          )}
 
-        <p>{about}</p>
-
-        <div className="flex flex-wrap gap-2 my-2">
-          {skills?.map((skill, index) => (
-            <span key={index} className="badge badge-outline">
-              {skill}
-            </span>
-          ))}
+          {!isPreview && recommendationSource && (
+            <p className="text-xs opacity-70">
+              {recommendationSource === "vector-search"
+                ? "Retrieved using semantic vector search"
+                : "Retrieved using standard recommendations"}
+            </p>
+          )}
         </div>
 
+        <div className="divider my-0" />
+
+        {/* About section */}
+
+        <div className="space-y-2">
+          <h3 className="font-semibold text-sm">About</h3>
+
+          <p className="text-sm leading-relaxed wrap-break-word">
+            {about || "No biography provided."}
+          </p>
+        </div>
+
+        {/* Skills */}
+
+        <div className="space-y-2">
+          <h3 className="font-semibold text-sm">Technical Skills</h3>
+
+          <div className="flex flex-wrap gap-2">
+            {Array.isArray(skills) && skills.length > 0 ? (
+              skills.map((skill, index) => (
+                <span
+                  key={index}
+                  className="badge badge-primary badge-outline h-auto min-h-6 py-1 whitespace-normal break-all"
+                >
+                  {skill}
+                </span>
+              ))
+            ) : (
+              <p className="text-sm opacity-60">No skills listed</p>
+            )}
+          </div>
+        </div>
+
+        {/* Request error */}
+
         {requestError && (
-          <p role="alert" className="text-error text-sm">
+          <p role="alert" className="text-error text-sm wrap-break-word">
             {requestError}
           </p>
         )}
 
-        {!isPreview && (
-          <div className="card-actions justify-center my-4">
-            <button
-              className="btn btn-primary"
-              disabled={requestLoading || actionsDisabled}
-              onClick={() => handleSendRequest("ignored", _id)}
-            >
-              Ignore
-            </button>
+        {/* Connection actions */}
 
-            <button
-              className="btn btn-secondary"
-              disabled={requestLoading || actionsDisabled}
-              onClick={() => handleSendRequest("interested", _id)}
-            >
-              Interested
-            </button>
+        {!isPreview && (
+          <div className="space-y-3">
+            <div className="divider my-1" />
+
+            <div className="card-actions grid grid-cols-2 gap-3">
+              <button
+                className="btn btn-outline w-full h-12"
+                disabled={requestLoading || actionsDisabled}
+                onClick={() => handleSendRequest("ignored", _id)}
+              >
+                Ignore
+              </button>
+
+              <button
+                className="btn btn-primary w-full h-12"
+                disabled={requestLoading || actionsDisabled}
+                onClick={() => handleSendRequest("interested", _id)}
+              >
+                Interested
+              </button>
+            </div>
 
             {requestLoading && (
-              <span
-                className="loading loading-spinner"
-                role="status"
-                aria-label="Sending request"
-              />
+              <div className="flex justify-center">
+                <span
+                  className="loading loading-spinner text-primary"
+                  role="status"
+                  aria-label="Sending request"
+                />
+              </div>
             )}
           </div>
         )}
